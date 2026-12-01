@@ -189,7 +189,6 @@ describe('Auth Middleware', () => {
     const res2 = { status: vi.fn().mockReturnThis(), json: vi.fn() } as unknown as Response;
     const next2 = vi.fn() as NextFunction;
 
-    const readsBefore = readSpy.mock.calls.length;
     authMiddleware(req1, res1, next1);
     const readsAfterFirst = readSpy.mock.calls.length;
     authMiddleware(req2, res2, next2);

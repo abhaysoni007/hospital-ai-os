@@ -25,8 +25,8 @@ async function getDatabaseUrl(): Promise<string> {
       res.on('data', (chunk) => (data += chunk));
       res.on('end', () => {
         try {
-          const json = JSON.parse(data);
-          const dbVar = json.find((item: any) => item.envVar.key === 'DATABASE_URL');
+          const json = JSON.parse(data) as Array<{ envVar: { key: string; value: string } }>;
+          const dbVar = json.find((item) => item.envVar.key === 'DATABASE_URL');
           if (dbVar) resolve(dbVar.envVar.value);
           else reject(new Error('DATABASE_URL not found on Render'));
         } catch (e) {
@@ -196,7 +196,13 @@ async function runApiVerification() {
     { email: 'deepak.chopra@hospital.test', pass: 'DemoAdm#2026!', role: 'hospital_admin', dept: 'ADMIN' },
   ];
 
-  const results: any[] = [];
+  type EndpointResult = { status: number; count?: number; expected?: number };
+  const results: Array<{
+    email: string;
+    role: string;
+    login: string;
+    endpoints: Record<string, EndpointResult>;
+  }> = [];
 
   for (const cred of credentials) {
     console.log(`\nTesting user: ${cred.email} (${cred.role})...`);
@@ -226,7 +232,7 @@ async function runApiVerification() {
       'Content-Type': 'application/json',
     };
 
-    const endpointResults: Record<string, any> = {};
+    const endpointResults: Record<string, EndpointResult> = {};
 
     // 2. Role-specific query verification
     if (cred.role === 'physician') {
@@ -336,7 +342,7 @@ async function runApiVerification() {
       Role: r.role,
       Login: r.login,
       Endpoints: Object.entries(r.endpoints)
-        .map(([k, v]: [string, any]) => `${k}:${v.status}(${v.count ?? (v.expected === 403 ? 'RBAC-403' : '')})`)
+        .map(([k, v]: [string, EndpointResult]) => `${k}:${v.status}(${v.count ?? (v.expected === 403 ? 'RBAC-403' : '')})`)
         .join('; '),
     }))
   );

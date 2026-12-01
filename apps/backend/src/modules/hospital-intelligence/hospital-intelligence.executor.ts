@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { db } from '../../db';
 import {
   intelligenceApprovedActions,
@@ -9,7 +9,6 @@ import { encounters } from '../../db/schema/appointments';
 import { diagnosticOrders } from '../../db/schema/diagnostics';
 import { taskService } from '../task/task.service';
 import { AuditService, auditService } from '../audit/audit.service';
-import { GovernedActionResult } from 'shared';
 import { ValidationError } from 'shared/src/errors/AppError';
 
 /**

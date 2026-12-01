@@ -178,14 +178,14 @@ export class HospitalAnalyticsClient {
       } finally {
         clearTimeout(timeoutId);
       }
-    } catch (error: any) {
-      if (error.name === 'AbortError') {
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name === 'AbortError') {
         logger.warn({ correlationId }, 'HospitalAnalyticsClient: timeout after 3000ms');
       } else if (error instanceof z.ZodError) {
         logger.warn({ correlationId }, 'HospitalAnalyticsClient: schema validation failed');
       } else {
         logger.warn(
-          { correlationId, error: error?.message || 'unknown' },
+          { correlationId, error: error instanceof Error ? error.message : 'unknown' },
           'HospitalAnalyticsClient: unhandled fetch error',
         );
       }

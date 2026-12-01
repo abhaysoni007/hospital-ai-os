@@ -51,7 +51,7 @@ describe('M19.3 Governed Action Execution Integration', () => {
     vi.clearAllMocks();
     service = new HospitalIntelligenceService(
       mockAudit,
-      undefined as any,
+      undefined,
       new HospitalIntelligencePolicyEngine(),
       new HospitalIntelligenceExecutor(mockAudit),
     );
@@ -357,7 +357,7 @@ describe('M19.3 Governed Action Execution Integration', () => {
         { executeImmediately: true },
       );
 
-      for (const call of (mockAudit.logEvent as any).mock.calls) {
+      for (const call of vi.mocked(mockAudit.logEvent).mock.calls) {
         const auditEvent = call[0];
         const detailStr = JSON.stringify(auditEvent.actionDetail || {});
         // Confirm no patient name or clinical note free text in detail

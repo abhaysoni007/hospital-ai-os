@@ -29,7 +29,7 @@ vi.spyOn(aiOrchestrator, 'invokeStructured').mockResolvedValue({
   },
   failures: [],
   interactionId: '3f2504e0-4f89-11d3-9a0c-0305e82c3301',
-} as any);
+} as unknown as Awaited<ReturnType<typeof aiOrchestrator.invokeStructured>>);
 
 function makeToken(role: StaffRole | string): string {
   const keyPath = resolveKeyPath(config.JWT_PRIVATE_KEY_PATH);

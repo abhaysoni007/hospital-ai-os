@@ -10,7 +10,6 @@
  */
 import postgres from 'postgres';
 import bcrypt from 'bcrypt';
-import { randomUUID } from 'crypto';
 import * as dotenv from 'dotenv';
 import path from 'path';
 
@@ -53,7 +52,7 @@ async function seedProdStaff() {
     const deptMap: Record<string, string> = {};
 
     for (const dept of departments) {
-      let rows = await sql`SELECT id FROM departments WHERE code = ${dept.code} LIMIT 1`;
+      const rows = await sql`SELECT id FROM departments WHERE code = ${dept.code} LIMIT 1`;
       if (rows.length === 0) {
         const inserted = await sql`
           INSERT INTO departments (id, code, name, status, created_at)

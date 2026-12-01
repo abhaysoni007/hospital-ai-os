@@ -132,16 +132,16 @@ export class HospitalIntelligenceService {
     try {
       const analyticsSignals: SignalInput[] = detectedSignals.map((s) => ({
         signal_id: s.signalId,
-        signal_type: (s.signalType || (s as any).type) as SignalInput['signal_type'],
+        signal_type: (s.signalType || (s as DetectedSignal & { type?: string }).type) as SignalInput['signal_type'],
         severity: s.severity as SignalInput['severity'],
         age_minutes: s.detectedAt ? Math.max(0, (Date.now() - new Date(s.detectedAt).getTime()) / 60000) : 0,
         metadata: {}, // strict zero-PHI boundary: no patient or clinical data
       }));
 
       // Calculate operational features based on authoritative detection
-      const pendingOrders = detectedSignals.filter((s) => (s.signalType || (s as any).type) === 'PENDING_DIAGNOSTIC_RESULT');
-      const criticalResults = detectedSignals.filter((s) => (s.signalType || (s as any).type) === 'CRITICAL_RESULT_UNACKNOWLEDGED');
-      const undocumentedEncounters = detectedSignals.filter((s) => (s.signalType || (s as any).type) === 'ENCOUNTER_WITHOUT_CLINICAL_RECORD');
+      const pendingOrders = detectedSignals.filter((s) => (s.signalType || (s as DetectedSignal & { type?: string }).type) === 'PENDING_DIAGNOSTIC_RESULT');
+      const criticalResults = detectedSignals.filter((s) => (s.signalType || (s as DetectedSignal & { type?: string }).type) === 'CRITICAL_RESULT_UNACKNOWLEDGED');
+      const undocumentedEncounters = detectedSignals.filter((s) => (s.signalType || (s as DetectedSignal & { type?: string }).type) === 'ENCOUNTER_WITHOUT_CLINICAL_RECORD');
 
       let activeEncounters = 0;
       try {
@@ -276,7 +276,7 @@ export class HospitalIntelligenceService {
           signal.aiExplanation = null;
           signal.recommendation = null;
         }
-      } catch (err) {
+      } catch {
         // AI error, timeout, or circuit breaker -> safe degradation
         signal.aiExplanation = null;
         signal.recommendation = null;
@@ -329,6 +329,7 @@ export class HospitalIntelligenceService {
     actor: IntelligenceAuditActor,
     _scope?: string,
   ): Promise<DetectedSignal[]> {
+    void _scope;
     const rows = await db
       .select()
       .from(hospitalIntelligenceSignals)
@@ -464,7 +465,7 @@ export class HospitalIntelligenceService {
           return {
             recommendationId: rec.id,
             signalId: rec.signalId,
-            actionType: rec.actionType as any,
+            actionType: rec.actionType as GovernedActionResult['actionType'],
             policyStatus: 'executed',
             executableStatus: 'executed',
             executedBy: rec.approvedBy || actor.staffId,
@@ -522,7 +523,7 @@ export class HospitalIntelligenceService {
         return {
           recommendationId: rec.id,
           signalId: rec.signalId,
-          actionType: rec.actionType as any,
+          actionType: rec.actionType as GovernedActionResult['actionType'],
           policyStatus: 'approved',
           executableStatus: 'approved',
           executedBy: actor.staffId,
@@ -587,7 +588,7 @@ export class HospitalIntelligenceService {
       return {
         recommendationId: rec.id,
         signalId: rec.signalId,
-        actionType: rec.actionType as any,
+        actionType: rec.actionType as GovernedActionResult['actionType'],
         policyStatus: 'executed',
         executableStatus: 'executed',
         executedBy: actor.staffId,
@@ -677,7 +678,7 @@ export class HospitalIntelligenceService {
           return {
             recommendationId: rec.id,
             signalId: rec.signalId,
-            actionType: rec.actionType as any,
+            actionType: rec.actionType as GovernedActionResult['actionType'],
             policyStatus: 'executed',
             executableStatus: 'executed',
             executedBy: rec.approvedBy || actor.staffId,
@@ -744,7 +745,7 @@ export class HospitalIntelligenceService {
       return {
         recommendationId: rec.id,
         signalId: rec.signalId,
-        actionType: rec.actionType as any,
+        actionType: rec.actionType as GovernedActionResult['actionType'],
         policyStatus: 'executed',
         executableStatus: 'executed',
         executedBy: actor.staffId,
