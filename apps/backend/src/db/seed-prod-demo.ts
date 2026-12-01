@@ -8,8 +8,7 @@
  * Production Safe: Never drops, truncates, or disables constraints.
  */
 import postgres from 'postgres';
-import bcrypt from 'bcrypt';
-import crypto, { randomUUID, createHash } from 'crypto';
+import { randomUUID, createHash } from 'crypto';
 import https from 'https';
 import * as dotenv from 'dotenv';
 import path from 'path';
@@ -36,8 +35,8 @@ async function getDatabaseUrl(): Promise<string> {
       res.on('data', (chunk) => (data += chunk));
       res.on('end', () => {
         try {
-          const json = JSON.parse(data);
-          const dbVar = json.find((item: any) => item.envVar.key === 'DATABASE_URL');
+          const json = JSON.parse(data) as Array<{ envVar: { key: string; value: string } }>;
+          const dbVar = json.find((item) => item.envVar.key === 'DATABASE_URL');
           if (dbVar) resolve(dbVar.envVar.value);
           else reject(new Error('DATABASE_URL not found on Render'));
         } catch (e) {
@@ -91,7 +90,7 @@ async function main() {
       FROM staff s
       LEFT JOIN departments d ON s.department_id = d.id
     `;
-    const staffMap: Record<string, any> = {};
+    const staffMap: Record<string, (typeof staffRows)[number]> = {};
     for (const s of staffRows) {
       staffMap[s.email] = s;
     }
@@ -136,7 +135,7 @@ async function main() {
 
     const ruleIdMap: Record<string, string> = {};
     for (const r of rulesToSeed) {
-      let existing = await sql`
+      const existing = await sql`
         SELECT id FROM critical_value_rules
         WHERE test_code = ${r.testCode} AND parameter_name = ${r.param} AND is_active = TRUE
         LIMIT 1
@@ -219,9 +218,9 @@ async function main() {
       { mrn: 'MRN-2026-00050', first: 'Narendra', last: 'Meena', dob: '1980-12-25', gender: 'male', phone: '+919414223456', emName: 'Kiran Meena', emPhone: '+919414223457', addr: '14, Talwandi', city: 'Kota', state: 'Rajasthan', pin: '324005', bg: 'A+' },
     ];
 
-    const patientMap: Record<string, any> = {};
+    const patientMap: Record<string, (typeof patientDefs)[number] & { id: string }> = {};
     for (const p of patientDefs) {
-      let existing = await sql`SELECT id, mrn FROM patients WHERE mrn = ${p.mrn} LIMIT 1`;
+      const existing = await sql`SELECT id, mrn FROM patients WHERE mrn = ${p.mrn} LIMIT 1`;
       if (existing.length === 0) {
         const ins = await sql`
           INSERT INTO patients (
@@ -264,7 +263,6 @@ async function main() {
     console.log('\n--- [4] Encounters ---');
     const today = new Date();
     const todayStr = today.toISOString().slice(0, 10);
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     const daysAgo = (n: number) => new Date(Date.now() - n * 86400000);
 
     const encounterDefs = [
@@ -314,12 +312,12 @@ async function main() {
       });
     }
 
-    const encounterMap: Record<string, any> = {};
+    const encounterMap: Record<string, (typeof encounterDefs)[number] & { id: string; patientId: string }> = {};
     for (const e of encounterDefs) {
       const pt = patientMap[e.ptMrn];
       const deptId = deptMap[e.deptCode];
       
-      let existing = await sql`
+      const existing = await sql`
         SELECT id, status FROM encounters
         WHERE patient_id = ${pt.id} AND doctor_id = ${e.doc.id} AND department_id = ${deptId}
         LIMIT 1
@@ -345,7 +343,17 @@ async function main() {
     // [5] Appointments (Today, Upcoming, Historical)
     // -----------------------------------------------------------------------
     console.log('\n--- [5] Appointments ---');
-    const appointmentDefs: any[] = [];
+    const appointmentDefs: Array<{
+      idKey: string;
+      ptMrn: string;
+      doc: (typeof staffRows)[number];
+      deptCode: string;
+      date: string;
+      time: string;
+      token: number;
+      status: string;
+      encounterKey?: string;
+    }> = [];
 
     // Today's appointments for Front Desk Queue (FRONT) — Pooja Iyer visibility
     const frontTodayTimes = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
@@ -578,8 +586,8 @@ async function main() {
             id, encounter_id, patient_id, record_type, content, vitals, status, signed_by, signed_at,
             version, created_by, created_at, updated_at
           ) VALUES (
-            gen_random_uuid(), ${enc.id}, ${enc.patientId}, ${c.type}, ${sql.json(c.content as any)},
-            ${c.vitals ? sql.json(c.vitals as any) : null}, 'signed', ${c.author.id}, now(),
+            gen_random_uuid(), ${enc.id}, ${enc.patientId}, ${c.type}, ${sql.json(c.content as Parameters<typeof sql.json>[0])},
+            ${c.vitals ? sql.json(c.vitals as Parameters<typeof sql.json>[0]) : null}, 'signed', ${c.author.id}, now(),
             1, ${c.author.id}, now(), now()
           )
         `;
@@ -682,7 +690,7 @@ async function main() {
       const enc = encounterMap[o.encKey];
       if (!enc) continue;
 
-      let existingOrder = await sql`
+      const existingOrder = await sql`
         SELECT id FROM diagnostic_orders
         WHERE encounter_id = ${enc.id} AND test_code = ${o.test}
         LIMIT 1
@@ -717,7 +725,7 @@ async function main() {
               id, order_id, patient_id, test_code, result_values, is_abnormal, is_critical,
               critical_rule_id, status, entered_by, verified_by, verified_at, created_at, updated_at
             ) VALUES (
-              gen_random_uuid(), ${orderId}, ${enc.patientId}, ${o.test}, ${sql.json(o.results as any)},
+              gen_random_uuid(), ${orderId}, ${enc.patientId}, ${o.test}, ${sql.json(o.results as Parameters<typeof sql.json>[0])},
               ${o.isAbnormal}, ${o.isCritical}, ${critRuleId},
               ${o.isCritical ? 'critical_flagged' : 'verified'},
               ${labKaran.id}, ${labAnita.id}, now(), ${daysAgo(0.02)}, now()
@@ -936,7 +944,7 @@ async function main() {
             patient_id, action_detail, justification, correlation_id, previous_hash, record_hash, created_at
           ) VALUES (
             gen_random_uuid(), ${ev.type}, ${ev.actor.id}, ${ev.role}, ${deptMap[ev.dept]}, ${ev.targetType},
-            null, ${ev.pt.id}, ${sql.json(ev.detail as any)}, null, ${correlationId},
+            null, ${ev.pt.id}, ${sql.json(ev.detail as Parameters<typeof sql.json>[0])}, null, ${correlationId},
             ${prevHash}, ${recordHash}, ${daysAgo(0.05)}
           )
         `;

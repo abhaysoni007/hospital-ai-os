@@ -8,7 +8,6 @@ import {
 } from '../../../db/schema/hospital-intelligence';
 import { encounters } from '../../../db/schema/appointments';
 import { patients } from '../../../db/schema/patients';
-import { staff } from '../../../db/schema/staff';
 import { notifications } from '../../../db/schema/tasks';
 
 /**

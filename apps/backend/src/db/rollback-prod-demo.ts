@@ -24,8 +24,8 @@ async function getDatabaseUrl(): Promise<string> {
       res.on('data', (chunk) => (data += chunk));
       res.on('end', () => {
         try {
-          const json = JSON.parse(data);
-          const dbVar = json.find((item: any) => item.envVar.key === 'DATABASE_URL');
+          const json = JSON.parse(data) as Array<{ envVar: { key: string; value: string } }>;
+          const dbVar = json.find((item) => item.envVar.key === 'DATABASE_URL');
           if (dbVar) resolve(dbVar.envVar.value);
           else reject(new Error('DATABASE_URL not found on Render'));
         } catch (e) {

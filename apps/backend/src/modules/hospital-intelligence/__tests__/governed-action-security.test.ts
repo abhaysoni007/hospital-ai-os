@@ -46,7 +46,7 @@ describe('M19.3 Mandatory Security Suite (§20)', () => {
     vi.clearAllMocks();
     service = new HospitalIntelligenceService(
       mockAudit,
-      undefined as any,
+      undefined,
       new HospitalIntelligencePolicyEngine(),
       new HospitalIntelligenceExecutor(mockAudit),
     );
@@ -167,7 +167,6 @@ describe('M19.3 Mandatory Security Suite (§20)', () => {
 
     it('blocks execution when parent signal is missing or forged', async () => {
       const orphanRecId = randomUUID();
-      const fakeSignalId = randomUUID();
 
       // Attempting to insert an orphan action referencing a non-existent signal
       // is blocked at DB level or policy level

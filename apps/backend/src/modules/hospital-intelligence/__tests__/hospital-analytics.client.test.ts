@@ -258,7 +258,7 @@ describe('HospitalAnalyticsClient', () => {
     } as Response);
 
     // Provide a request that contains clinical/patient mock fields attempting to leak
-    const payloadWithLeakAttempt: any = {
+    const payloadWithLeakAttempt = {
       ...mockValidRequest,
       patientName: 'Jane Doe',
       mrn: 'MRN-998877',

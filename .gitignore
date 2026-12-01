@@ -36,3 +36,4 @@ apps/frontend/e2e/.m17-auth.json
 .coverage
 
 .vercel
+test-output.txt

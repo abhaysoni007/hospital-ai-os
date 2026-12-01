@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { encryptField, decryptField, resetEncryptionKeyCache } from '../encryption';
 
 describe('Field-Level Encryption & Key Caching', () => {
